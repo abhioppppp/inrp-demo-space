@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>INRPP Preliminary Conceptual Model — Computer Networks Project</title>
+<meta name="description" content="Preliminary conceptual model comparing traditional end-to-end congestion control with an INRPP-inspired in-network resource pooling approach.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <h1>A Congestion Control Framework Based on In-Network Resource Pooling</h1>
+  <p class="sub">Preliminary web-based conceptual demonstration &mdash; Computer Networks project</p>
+  <p class="warn">
+    Preliminary conceptual model &mdash; simplified representation of INRPP.
+    Full protocol implementation and packet-level validation will be performed in ns-3.
+  </p>
+  <nav>
+    <button id="nav1" class="nav_btn active">Page 1 &mdash; Existing vs Proposed Approach</button>
+    <button id="nav2" class="nav_btn">Page 2 &mdash; INRPP Conceptual Model</button>
+  </nav>
+</header>
+
+<!-- ============================ PAGE 1 ============================ -->
+<main id="page1">
+
+  <section class="card">
+    <h2>1. Common scenario (dumbbell topology with a one-hop detour)</h2>
+    <p>
+      Both models below are run on the same scenario, which follows the simple dumbbell
+      evaluation setup described in the paper (Section IV-A).
+    </p>
+    <table class="params">
+      <tr><td>Flows</td><td>3 flows, 10 MB each, starting 1 s apart</td></tr>
+      <tr><td>Bottleneck link capacity</td><td>10 Mbps</td></tr>
+      <tr><td>One-hop detour path capacity</td><td>10 Mbps</td></tr>
+      <tr><td>Router interface buffer (queue)</td><td>50 ms worth of traffic at 10 Mbps = 62 500 bytes</td></tr>
+      <tr><td>Interface cache (INRPP only)</td><td>1.25 MB, S<sub>high</sub> = 1 MB, S<sub>low</sub> = 500 KB</td></tr>
+      <tr><td>Packet size</td><td>1500 bytes</td></tr>
+      <tr><td>Model time step</td><td>10 ms (discrete-time computational model, not packet-level)</td></tr>
+    </table>
+
+    <div class="diagram">
+<pre>
+ Sender 1 ---\
+ Sender 2 ---- Router 0 === bottleneck 10 Mbps ===> Router 2 ---> Receivers
+ Sender 3 ---/        \                             /
+                       \--- detour 10 Mbps ---> Router 1
+</pre>
+    </div>
+
+    <button id="run_btn" class="run">Run Comparison</button>
+    <span id="run_note" class="note"></span>
+  </section>
+
+  <section class="card">
+    <h2>2. Animation of the two approaches</h2>
+    <p class="note">
+      The animation replays the computed timeline of both models. Circles are only a visual
+      aid; they are not real packets.
+    </p>
+    <canvas id="anim_canvas" width="960" height="380"></canvas>
+    <div class="anim_bar">
+      <button id="anim_play" class="small">Play animation</button>
+      <button id="anim_reset" class="small">Reset animation</button>
+      <span id="anim_time" class="note">t = 0.0 s</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>3. Comparative results (computed by the model)</h2>
+    <p class="warn small_warn">
+      These are preliminary conceptual-model results and are not the results reported by
+      the research paper.
+    </p>
+    <table class="results" id="res_table">
+      <tr><th>Metric</th><th>Traditional</th><th>INRPP-inspired</th></tr>
+      <tr><td colspan="3" class="note">Press "Run Comparison" to compute the values.</td></tr>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>4. Charts</h2>
+    <div class="chart_grid">
+      <div>
+        <h3>Throughput vs time (Mbps delivered to receivers)</h3>
+        <canvas id="c_thr" width="440" height="220"></canvas>
+        <p class="legend"><span class="k trad"></span>Traditional <span class="k inrpp"></span>INRPP</p>
+      </div>
+      <div>
+        <h3>Queue / cache occupancy vs time (KB)</h3>
+        <canvas id="c_q" width="440" height="220"></canvas>
+        <p class="legend"><span class="k trad"></span>Traditional queue <span class="k inrpp"></span>INRPP cache</p>
+      </div>
+      <div>
+        <h3>Link utilisation (%)</h3>
+        <canvas id="c_util" width="440" height="220"></canvas>
+        <p class="legend">bars: bottleneck and detour utilisation</p>
+      </div>
+      <div>
+        <h3>Flow completion time (s)</h3>
+        <canvas id="c_fct" width="440" height="220"></canvas>
+        <p class="legend">bars: per-flow completion time</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>5. What the paper proposes</h2>
+    <p>
+      <b>Traditional (TCP / RCP style):</b> end-to-end congestion control primarily responds by
+      adjusting the sender's transmission behaviour, based on feedback signals (loss, delay,
+      rate feedback) that travel end-to-end. Data therefore moves at the speed of the slowest
+      link on the single end-to-end path, and unused capacity on alternative sub-paths stays
+      unused.
+    </p>
+    <p>
+      <b>INRPP:</b> extends the resource pooling principle to in-network resources. Routers use
+      their storage (caches or large buffers) as temporary custody for data in excess of the
+      link capacity, and move data hop-by-hop towards the destination. At the same time,
+      alternative one-hop detour sub-paths with spare capacity are exploited to move data
+      faster. Backpressure (slow-down notifications carrying a nonce, piggybacked on ACKs) is
+      used when a cache approaches its upper threshold, so caches do not overflow and no
+      packets are dropped inside the network.
+    </p>
+    <p>
+      The paper evaluates INRPP with ns-3 simulations and compares it against TCP, RCP and
+      MPTCP on a dumbbell topology, a multi-domain topology and a Rocketfuel topology.
+    </p>
+  </section>
+</main>
+
+<!-- ============================ PAGE 2 ============================ -->
+<main id="page2" class="hidden">
+
+  <section class="card">
+    <h2>INRPP router interface &mdash; live conceptual model</h2>
+    <p class="note">
+      One outgoing interface of a router is modelled: its buffer (queue), its dedicated cache,
+      and its detour interface. Terminology follows the paper; the mechanisms are simplified.
+    </p>
+
+    <div class="ctrl">
+      <button id="m_start" class="small">Start</button>
+      <button id="m_stop" class="small">Stop</button>
+      <button id="m_reset" class="small">Reset</button>
+      <label>Incoming demand
+        <input id="m_demand" type="range" min="5" max="60" step="1" value="45">
+        <span id="m_demand_v">45 Mbps</span>
+      </label>
+    </div>
+
+    <canvas id="router_canvas" width="960" height="300"></canvas>
+
+    <div class="live">
+      <div class="live_box"><span>State</span><b id="l_state">PUSH</b></div>
+      <div class="live_box"><span>Cache</span><b id="l_cache">0 KB / 1.25 MB</b></div>
+      <div class="live_box"><span>Primary utilisation</span><b id="l_prim">0%</b></div>
+      <div class="live_box"><span>Detour utilisation</span><b id="l_det">0%</b></div>
+      <div class="live_box"><span>Queue</span><b id="l_queue">0 KB</b></div>
+      <div class="live_box"><span>Backpressure</span><b id="l_bp">OFF</b></div>
+    </div>
+
+    <h3>State machine</h3>
+    <div class="states">
+      <div class="st" id="st_P">PUSH</div><span class="arr">&darr;</span>
+      <div class="st" id="st_SD">STORE &amp; DETOUR</div><span class="arr">&darr;</span>
+      <div class="st" id="st_B">BACKPRESSURE</div><span class="arr">&darr;</span>
+      <div class="st" id="st_DB">DISABLE BACKPRESSURE</div><span class="arr">&darr;</span>
+      <div class="st note_st">back to PUSH / STORE &amp; DETOUR</div>
+    </div>
+
+    <h3>Event log (generated by the model)</h3>
+    <div id="log" class="log"></div>
+  </section>
+
+  <section class="card">
+    <h2>INRPP concepts represented here</h2>
+    <ul>
+      <li><b>Push</b> &mdash; outgoing link not full and cache empty: data is forwarded straight out.</li>
+      <li><b>Store &amp; Detour</b> &mdash; buffer overflows, excess data is stored in the interface cache and part of it is sent over the detour interface.</li>
+      <li><b>Backpressure</b> &mdash; cache occupancy exceeds S<sub>high</sub>: a slow-down notification with a <b>nonce</b> is conceptually sent upstream and incoming traffic is reduced to the outgoing rate (closed loop).</li>
+      <li><b>Disable Backpressure</b> &mdash; cache drops below S<sub>low</sub>: a cancel notification with the same nonce is conceptually sent upstream, then the interface returns to Push or Store &amp; Detour.</li>
+      <li><b>Probe / spare capacity</b> &mdash; the detour path is only used while it has spare capacity; here spare capacity is a simple model variable instead of real probe packets.</li>
+    </ul>
+  </section>
+</main>
+
+<footer class="card">
+  <h2>Scope of this preliminary model</h2>
+  <ul>
+    <li>Conceptual computational model</li>
+    <li>Not a packet-level network simulator</li>
+    <li>Simplified INRPP state machine</li>
+    <li>Simplified traffic generation</li>
+    <li>Simplified detour behaviour (one detour path, spare capacity as a variable)</li>
+    <li>Simplified backpressure (no real nonce exchange, no per-flowlet states)</li>
+    <li>No real packet transmission, no real network sockets</li>
+    <li>No ns-3</li>
+  </ul>
+  <h2>Next phase</h2>
+  <p>Full INRPP protocol implementation and validation will be performed using ns-3.</p>
+  <p class="note">
+    Reference: S. Rene, O. Ascigil, I. Psaras, G. Pavlou, "A Congestion Control Framework Based
+    on In-Network Resource Pooling", IEEE/ACM Transactions on Networking, 2022.
+  </p>
+</footer>
+
+<script src="script.js"></script>
+</body>
+</html>
