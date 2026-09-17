@@ -179,6 +179,7 @@ function run_inrpp() {
 
     // state machine (Algorithm 1 of the paper, simplified)
     if (state === "B" && cache < s_low) state = "DB";
+    else if (state === "B") state = "B";          // stay in backpressure until S_low
     else if (cache > s_high) state = "B";
     else if (cache > 0) state = "S&D";
     else state = "P";
@@ -539,6 +540,7 @@ function m_step() {
 
   var old = m_state;
   if (m_state === "B" && m_cache < s_low) m_state = "DB";
+  else if (m_state === "B") m_state = "B";        // stay in backpressure until S_low
   else if (m_cache > s_high) m_state = "B";
   else if (m_cache > 0) m_state = "S&D";
   else m_state = "P";
