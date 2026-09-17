@@ -134,7 +134,7 @@ function run_inrpp() {
     // incoming traffic: closed loop while backpressure is on, open loop otherwise
     var offered_total;
     if (state === "B") {
-      offered_total = service;                       // one packet out, one packet in
+      offered_total = 0.85 * service;                // closed loop: slightly less in than out
     } else {
       offered_total = active.length * push_rate_step;
     }
@@ -522,7 +522,7 @@ function m_step() {
   m_time += dt;
   var use_detour = (m_cache > 0) ? det_step : 0;
   var service = Math.min(prim_step + use_detour, m_queue + m_cache);
-  var incoming = (m_state === "B") ? service : m_demand * 1e6 * dt / 8;
+  var incoming = (m_state === "B") ? 0.85 * service : m_demand * 1e6 * dt / 8;
 
   var space_q = buffer_limit - m_queue;
   var to_q = Math.min(incoming, space_q);
